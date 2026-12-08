@@ -1,0 +1,593 @@
+/*
+ * The title screen.
+ *
+ * The live 3D island keeps running behind it, playing solved levels on a loop,
+ * so the post opens on the game in motion. Everything on top is a small cream
+ * card with a soft pink edge, kept deliberately light: the cards are there to
+ * be read past, not to cover the game up.
+ *
+ * It is laid out for a Devvit post, which is short and wide on a desktop and
+ * narrow and tall on a phone: one column by default, two side by side as soon
+ * as there is width for them. Cards take their natural height and never
+ * stretch to match each other.
+ */
+
+/*
+ * The palette is the game's own, softened.
+ *
+ * Every colour here comes from a material in world.js — the paper the cards
+ * are made of, the arch stone the edges are, the blossom on the trees, the
+ * scarf the ghost wears — taken a few steps toward pastel so that text sits
+ * on them comfortably.
+ */
+:root {
+  --cream: #fffdf4;        /* the paper the game is drawn on */
+  --edge: #ecd6ab;         /* arch stone */
+  --edge-deep: #d4b887;
+  --sand-shadow: 201, 170, 120;
+  --rose: #f3aec4;         /* blossom, light */
+  --rose-deep: #c3738f;    /* blossom, dark enough to read */
+  --apricot: #ffd9a8;      /* the ghost's scarf */
+  --plum: #5c4a44;         /* the ink the world is outlined in */
+  --plum-soft: #8e7a70;
+}
+
+.landing {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.4vh, 20px) clamp(12px, 3vw, 24px) calc(14px + env(safe-area-inset-bottom));
+  gap: clamp(8px, 1.5vh, 13px);
+  font-family: var(--font-ui);
+  color: var(--plum);
+}
+
+/* a light veil, just enough to read past without hiding the game */
+.landing::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 92% 72% at 50% 14%, rgba(255, 253, 248, 0.34), rgba(255, 253, 248, 0.04) 70%),
+    linear-gradient(rgba(157, 220, 246, 0.16), rgba(255, 243, 226, 0.28));
+}
+
+body.landing-mode #gl { filter: saturate(1.04) blur(1px); }
+body.landing-mode .hud,
+body.landing-mode .btns,
+body.landing-mode .pad,
+body.landing-mode .cap { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  body.landing-mode #gl { filter: saturate(0.94); }
+}
+
+/* ---------- the title ---------- */
+.brand { position: relative; text-align: center; flex: none; }
+
+/* The title is artwork, so it only needs a size and a little lift. */
+.brand h1 { margin: 0; line-height: 0; }
+.brand .logo {
+  display: block;
+  width: clamp(188px, 33vw, 290px);
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 4px 10px rgba(70, 90, 130, 0.22));
+}
+.brand .tagline {
+  margin: 1px 0 0;
+  font-size: clamp(11px, 2vw, 12.5px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--plum-soft);
+}
+/* ---------- cards ---------- */
+/* Scoped to the landing: the game chrome in index.html uses .card too. */
+.landing .card {
+  position: relative;
+  background: rgba(255, 253, 244, 0.52);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 2px solid rgba(255, 252, 240, 0.8);
+  border-radius: 16px;
+  box-shadow: 0 2px 0 rgba(var(--sand-shadow), 0.32), 0 8px 24px rgba(70, 90, 130, 0.16);
+  padding: 12px 14px 14px;
+}
+/* Where the backdrop cannot be blurred, the card has to carry the contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .landing .card { background: rgba(255, 253, 244, 0.94); }
+}
+
+.kicker {
+  margin: 0 0 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--rose-deep);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kicker::after {
+  content: '';
+  flex: 1;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(212, 184, 135, 0.7), transparent);
+}
+
+/* ---------- the two columns ---------- */
+.grid {
+  width: min(700px, 100%);
+  display: grid;
+  gap: 11px;
+  grid-template-columns: 1fr;
+  align-items: start;
+  flex: 0 0 auto;
+}
+.landing.one .grid { width: min(380px, 100%); }
+
+@media (min-width: 620px) {
+  .landing.hub .grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+
+/* ---------- the headline card ---------- */
+.feature .shotw {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.4 / 1;
+  margin: 0 auto 11px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 252, 240, 0.85);
+  background: linear-gradient(#2bbaf7, #9ddcf6 52%, #e2f7f6);
+}
+.feature .shot { display: block; width: 100%; height: 100%; }
+
+.feature h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2.3vw, 21px);
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--plum);
+}
+.feature .stats { margin: 7px 0 11px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--plum-soft);
+  background: rgba(255, 253, 244, 0.55);
+  border: 1.5px solid rgba(212, 184, 135, 0.55);
+  border-radius: 999px;
+  padding: 2px 9px 3px;
+  white-space: nowrap;
+}
+
+.badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #3f6b33;
+  border-radius: 999px;
+  padding: 2px 9px 3px;
+  background: #b6e39a;
+  box-shadow: 0 1px 4px rgba(40, 60, 50, 0.18);
+}
+.badge.medium { background: var(--apricot); color: #8a5a22; }
+.badge.hard { background: #f9b6b6; color: #8c3c3c; }
+
+.cta {
+  display: block;
+  width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 2vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #7a4257;
+  background: linear-gradient(#fbcadb, #f3a8c2);
+  border: 2px solid #dd98b2;
+  border-radius: 12px;
+  padding: 7px 14px 8px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #dd98b2;
+  touch-action: manipulation;
+}
+.cta:hover { background: linear-gradient(#ffd6e4, #f7b8ce); }
+.cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #dd98b2; }
+/* ---------- featured picks ---------- */
+.picks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 236px;
+  overflow-y: auto;
+}
+.picks li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--plum);
+  background: rgba(255, 253, 244, 0.5);
+  border: 1.5px solid rgba(212, 184, 135, 0.5);
+  border-radius: 11px;
+  padding: 6px 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.picks li button:hover { background: rgba(255, 253, 244, 0.85); border-color: var(--edge-deep); }
+.picks li button:active { transform: translateY(1px); }
+.picks .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.picks .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picks .who small {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--plum-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picks .badge { position: static; font-size: 9px; padding: 2px 7px; flex: none; box-shadow: none; }
+.picks .empty {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--plum-soft);
+  text-align: center;
+  padding: 14px 6px;
+}
+
+/* a level picture: drawn on a canvas, or a plain colour when we lack one */
+.mini {
+  width: 62px;
+  height: 40px;
+  flex: none;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 252, 240, 0.8);
+  background: linear-gradient(#2bbaf7, #9ddcf6 52%, #e2f7f6);
+}
+.swatch { background: linear-gradient(140deg, #bfe79a, #8fcf6a); }
+.swatch.snow { background: linear-gradient(140deg, #f2faff, #cde5f2); }
+.swatch.autumn { background: linear-gradient(140deg, #f7d3a0, #e3a26a); }
+
+/* ---------- the row of actions ---------- */
+.quick {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  width: min(700px, 100%);
+}
+.landing.one .quick { width: min(380px, 100%); }
+.quick button {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8a6a58;
+  background: rgba(255, 253, 244, 0.54);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 2px solid rgba(255, 252, 240, 0.8);
+  border-radius: 12px;
+  padding: 6px 4px 7px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(var(--sand-shadow), 0.32), 0 6px 16px rgba(70, 90, 130, 0.12);
+  touch-action: manipulation;
+}
+.quick button:hover { background: rgba(255, 253, 244, 0.86); color: var(--rose-deep); }
+.quick button:active { transform: translateY(2px); box-shadow: none; }
+
+/* ---------- entrance ---------- */
+.landing > * { animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.landing > *:nth-child(2) { animation-delay: 0.06s; }
+.landing > *:nth-child(3) { animation-delay: 0.12s; }
+.landing > *:nth-child(4) { animation-delay: 0.18s; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing > * { animation: none; }
+}
+
+/* On a phone the picks sit under the headline and the whole thing scrolls. */
+@media (max-width: 619px) {
+  .landing { justify-content: flex-start; }
+  .picks ul { max-height: none; overflow: visible; }
+  .feature .shotw { aspect-ratio: 2 / 1; }
+  .quick { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+}
+
+/* A short post: drop everything that is not load-bearing. */
+@media (max-height: 470px) {
+  .brand .tagline { display: none; }
+  .brand .logo { width: clamp(150px, 26vw, 215px); }
+  .feature .shotw { aspect-ratio: 3.2 / 1; }
+}
+
+/* ---------- how to play ---------- */
+/*
+ * Four lines, each with a diagram of itself that loops. The diagrams are
+ * SVG drawn in howto.js and animated here, so the whole explanation weighs
+ * nothing and stays sharp however big the post is.
+ */
+/*
+ * The sheet scrolls, not the card inside it.
+ *
+ * A max-height on the card does not survive being a flex item here — it
+ * rendered taller than the post and took its own button off the bottom of
+ * the screen. Scrolling the sheet and centring the card with auto margins
+ * keeps the whole thing reachable at any height.
+ */
+.sheet.howto {
+  background: rgba(60, 80, 110, 0.34);
+  backdrop-filter: blur(3px);
+  z-index: 14;
+  align-items: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+.sheet.howto .card {
+  background: rgba(255, 253, 244, 0.95);
+  backdrop-filter: blur(16px);
+  border: 2px solid rgba(255, 252, 240, 0.85);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 rgba(var(--sand-shadow), 0.35), 0 16px 40px rgba(40, 60, 90, 0.26);
+  padding: 18px 20px 19px;
+  max-width: min(94vw, 520px);
+  margin: auto;
+  text-align: left;
+  font: 400 13.5px/1.4 var(--font-ui);
+  color: var(--plum);
+}
+.sheet.howto h1 {
+  margin: 0 0 13px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--rose-deep);
+  text-align: center;
+}
+.sheet.howto ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.sheet.howto li {
+  display: grid;
+  grid-template-columns: 20px 162px 1fr;
+  align-items: center;
+  gap: 13px;
+}
+.sheet.howto .num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: #7a4257;
+  background: var(--rose);
+}
+.sheet.howto .say { font-size: 13.5px; font-weight: 600; }
+.sheet.howto .fig {
+  position: relative;
+  display: block;
+  width: 162px;
+  height: 76px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 252, 240, 0.85);
+  background: linear-gradient(#2bbaf7, #9ddcf6 52%, #e2f7f6);
+}
+.sheet.howto .svgfig { width: 100%; height: 100%; }
+/* the photographs, flipped through like a flip-book */
+.sheet.howto .frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.sheet.howto .frame.on { opacity: 1; }
+/* the fourth picture is a number, not a scene */
+.sheet.howto .fig.count { display: grid; place-items: center; }
+.sheet.howto .tally {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--plum);
+}
+.sheet.howto .tally small {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--plum-soft);
+}
+.sheet.howto .tally b {
+  font-size: 32px;
+  line-height: 1;
+  color: var(--rose-deep);
+  transition: color 0.25s;
+}
+.sheet.howto .tally.full b { color: #d9794f; }
+.sheet.howto .tally span { font-size: 19px; color: var(--plum-soft); }
+.sheet.howto .warn {
+  margin: 13px 0 12px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--rose-deep);
+}
+.sheet.howto .cta { max-width: 190px; margin: 0 auto; }
+
+/* --- the diagrams, in motion --- */
+.howto .walker.ghost { animation: howtoGhost 4s ease-in-out infinite; }
+.howto .walker.rabbit { animation: howtoRabbit 4s ease-in-out infinite; }
+@keyframes howtoGhost {
+  0%, 10%   { transform: translate(16px, 34px); }
+  22%       { transform: translate(28px, 27px); }
+  28%, 35%  { transform: translate(41px, 34px); }
+  47%       { transform: translate(53px, 27px); }
+  53%, 60%  { transform: translate(66px, 34px); }
+  72%       { transform: translate(78px, 27px); }
+  78%, 100% { transform: translate(91px, 34px); }
+}
+@keyframes howtoRabbit {
+  0%, 10%   { transform: translate(91px, 34px); }
+  22%       { transform: translate(78px, 27px); }
+  28%, 35%  { transform: translate(66px, 34px); }
+  47%       { transform: translate(53px, 27px); }
+  53%, 60%  { transform: translate(41px, 34px); }
+  72%       { transform: translate(28px, 27px); }
+  78%, 100% { transform: translate(16px, 34px); }
+}
+.howto .merging {
+  transform-origin: center;
+  animation: howtoMerge 4s ease-in-out infinite both;
+}
+@keyframes howtoMerge {
+  0%, 8%    { transform: translate(16px, 34px) scale(1); opacity: 1; }
+  34%       { transform: translate(41px, 27px) scale(1); opacity: 1; }
+  48%, 56%  { transform: translate(66px, 34px) scale(1); opacity: 1; }
+  78%, 100% { transform: translate(66px, 34px) scale(0.1); opacity: 0; }
+}
+.howto .marks circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: howtoMarkOn 4s infinite both;
+}
+.howto .marks.back circle { animation-name: howtoMarkOff; }
+@keyframes howtoMarkOn {
+  0%        { transform: scale(0); opacity: 0; }
+  7%        { transform: scale(1.25); opacity: 1; }
+  11%, 100% { transform: scale(1); opacity: 1; }
+}
+@keyframes howtoMarkOff {
+  0%        { transform: scale(1); opacity: 1; }
+  9%, 100%  { transform: scale(0.3); opacity: 0; }
+}
+.howto .lever .arm {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: howtoLever 4s ease-in-out infinite both;
+}
+.howto .lever.two .arm { animation-delay: 0.8s; }
+@keyframes howtoLever {
+  0%, 12%   { transform: rotate(24deg); }
+  20%, 90%  { transform: rotate(-44deg); }
+  100%      { transform: rotate(24deg); }
+}
+.howto .bars { animation: howtoGate 4s ease-in-out infinite both; }
+@keyframes howtoGate {
+  0%, 52%   { transform: translateY(0); }
+  62%, 90%  { transform: translateY(26px); opacity: 0.85; }
+  100%      { transform: translateY(0); }
+}
+.howto .spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: howtoSpark 4s ease-out infinite both;
+}
+@keyframes howtoSpark {
+  0%, 60%  { transform: scale(0); opacity: 0; }
+  70%      { transform: scale(1.3); opacity: 1; }
+  90%, 100% { transform: scale(0.9); opacity: 0; }
+}
+.howto .pips rect { animation: howtoPip 4s linear infinite both; }
+@keyframes howtoPip {
+  0%, 4%    { fill: #ecd6ab; }
+  10%, 86%  { fill: #f3aec4; }
+  92%, 100% { fill: #ecd6ab; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .howto .walker, .howto .marks circle, .howto .lever .arm,
+  .howto .bars, .howto .spark, .howto .pips rect { animation: none; }
+  .howto .walker.ghost { transform: translate(91px, 34px); }
+  .howto .walker.rabbit { transform: translate(16px, 34px); }
+}
+
+@media (max-width: 560px) {
+  /* Number and line on the first row, picture across the second. Without
+     placing them, the picture spanning both columns pushed the text into
+     the 20px number column, one letter per line. */
+  .sheet.howto li { grid-template-columns: 20px 1fr; gap: 9px 11px; }
+  .sheet.howto .num { grid-area: 1 / 1; }
+  .sheet.howto .say { grid-area: 1 / 2; }
+  .sheet.howto .fig { grid-area: 2 / 1 / 3 / -1; width: 100%; height: 86px; }
+}
+
+/* A focus ring that belongs to this palette, rather than the browser's. */
+.landing .cta:focus-visible,
+.landing .quick button:focus-visible,
+.landing .picks li button:focus-visible,
+.sheet.howto .cta:focus-visible {
+  outline: 3px solid rgba(195, 115, 143, 0.5);
+  outline-offset: 2px;
+}
+.sheet.howto .cta:focus:not(:focus-visible) { outline: none; }
+
+/* Five beats in a short post: bring the pictures in so the sheet still fits
+   on screen rather than becoming something to scroll. */
+@media (max-height: 580px) {
+  .sheet.howto .card { padding: 14px 16px 15px; }
+  .sheet.howto h1 { font-size: 17px; margin-bottom: 10px; }
+  .sheet.howto ol { gap: 7px; }
+  .sheet.howto li { grid-template-columns: 18px 124px 1fr; gap: 11px; }
+  .sheet.howto .fig { width: 124px; height: 58px; }
+  .sheet.howto .num { width: 18px; height: 18px; font-size: 11px; }
+  .sheet.howto .say { font-size: 12.5px; }
+  .sheet.howto .tally b { font-size: 26px; }
+  .sheet.howto .warn { margin: 10px 0 9px; }
+}
+
+/* ---------- the sound switch ---------- */
+.landing .sound {
+  position: fixed;
+  right: 12px;
+  top: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 15px/1 var(--font-display);
+  color: var(--rose-deep);
+  background: rgba(255, 253, 244, 0.6);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 252, 240, 0.8);
+  box-shadow: 0 2px 0 rgba(var(--sand-shadow), 0.3);
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+.landing .sound:hover { background: rgba(255, 253, 244, 0.88); }
+.landing .sound:active { transform: translateY(2px); box-shadow: none; }
+.landing .sound.off { color: var(--plum-soft); }

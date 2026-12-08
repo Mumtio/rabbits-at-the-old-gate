@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rabbits at the Old Gate</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a2631'/%3E%3Cellipse cx='16' cy='21' rx='8' ry='7.5' fill='%23fffdf4'/%3E%3Cellipse cx='12' cy='9' rx='2.6' ry='6' fill='%23fffdf4'/%3E%3Cellipse cx='20' cy='9' rx='2.6' ry='6' fill='%23fffdf4'/%3E%3Ccircle cx='13' cy='21' r='1.3' fill='%232a2631'/%3E%3Ccircle cx='19' cy='21' r='1.3' fill='%232a2631'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one full-bleed 3D canvas over a painted sky; paper grain, light and vignette layers on top; one caption. */
+  :root{
+    --ink:#3a2c33;
+    --paper:#fffdf4;
+    /* Baloo 2 for anything that is a title or a button, Nunito for the rest:
+       rounded and soft, but tidy at small sizes the way a hand font is not.
+       --font-hand is kept because the game chrome already asks for it. */
+    --font-display:'Baloo 2','Nunito','Trebuchet MS',system-ui,sans-serif;
+    --font-ui:'Nunito','Segoe UI',system-ui,-apple-system,sans-serif;
+    --font-hand:var(--font-ui);
+  }
+  html,body{height:100%;margin:0;overflow:hidden;color-scheme:light;
+    background:linear-gradient(var(--sk1,#5cc4f0) 0%,var(--sk2,#9ddcf6) 50%,var(--sk3,#e2f7f6) 100%)}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .layer{position:fixed;inset:0;pointer-events:none}
+  .sun{background:radial-gradient(ellipse 70% 60% at 10% 0%,rgba(255,244,200,.6),transparent 60%)}
+  .cool .sun,.cool .shaft{display:none}
+  .vig{background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(60,120,140,.12) 100%)}
+  .grain{display:none;opacity:0;background-size:256px 256px}
+  .shaft{background:linear-gradient(105deg,transparent 20%,rgba(255,246,205,.08) 32%,transparent 44%,rgba(255,246,205,.05) 58%,transparent 70%);animation:shaft 9s ease-in-out infinite alternate}
+  @keyframes shaft{from{opacity:.35;transform:translateX(-2%)}to{opacity:.9;transform:translateX(3%)}}
+  @media (prefers-reduced-motion:reduce){.shaft{animation:none;opacity:.6}}
+  .cap{
+    position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));
+    display:flex;justify-content:center;align-items:center;gap:.55em;
+    font:700 clamp(15px,2vw,21px)/1.25 var(--font-ui);letter-spacing:.03em;
+    color:var(--paper);text-shadow:0 1px 2px rgba(20,50,90,.75),0 2px 14px rgba(20,50,90,.6);pointer-events:none;
+  }
+  .cap i{display:inline-block;width:.74em;height:.74em;border-radius:50%;border:2px solid var(--ink);box-sizing:border-box;transition:background .3s}
+  .cap i.w{background:#bfe6ff}
+  .cap i.b{background:#2a2631}
+  .hud{position:fixed;left:18px;top:14px;color:var(--paper);font:700 clamp(13px,1.6vw,18px)/1.2 var(--font-ui);letter-spacing:.03em;text-shadow:0 1px 2px rgba(20,50,90,.75),0 2px 12px rgba(20,50,90,.5);pointer-events:none}
+  .hud small{display:block;font-size:.78em;opacity:.95}
+  .btns{position:fixed;right:16px;top:12px;display:flex;gap:8px}
+  .btn{font:700 14px/1 var(--font-display);color:var(--ink);background:var(--paper);border:2.5px solid #9a6244;border-radius:14px;padding:8px 14px;cursor:pointer;box-shadow:0 3px 0 #9a6244;touch-action:manipulation}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #9a6244}
+  .pad{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,62px);gap:8px}
+  .pad .btn{padding:0;height:62px;font-size:30px;display:flex;align-items:center;justify-content:center;border-radius:18px}
+  #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:clamp(12px,3vw,40px);pointer-events:none}
+  #panel .card{pointer-events:auto;background:var(--paper);border:3px solid #9a6244;border-radius:24px;padding:20px 30px 22px;text-align:center;color:var(--ink);box-shadow:0 6px 0 #9a6244,0 18px 40px rgba(20,50,90,.25);font:700 clamp(15px,1.8vw,20px)/1.3 var(--font-display);max-width:min(70vw,320px)}
+  #panel .card p{margin:.2em 0 .8em;font-weight:400}
+  #panel .card h2{margin:0;font-size:1.35em}
+  #cpanel{position:fixed;left:14px;top:76px;width:min(280px,80vw);max-height:calc(100vh - 150px);overflow:auto;display:none;background:var(--paper);border:3px solid #9a6244;border-radius:20px;padding:12px 14px;box-shadow:0 5px 0 #9a6244,0 14px 30px rgba(20,50,90,.25);color:var(--ink);font:700 13px/1.3 var(--font-ui);-webkit-overflow-scrolling:touch}
+  #lpanel{position:fixed;left:14px;top:76px;width:min(300px,86vw);max-height:calc(100vh - 150px);overflow:auto;display:none;background:var(--paper);border:3px solid #9a6244;border-radius:20px;padding:12px 14px;box-shadow:0 5px 0 #9a6244,0 14px 30px rgba(20,60,90,.25);z-index:6;color:var(--ink);font-family:var(--font-hand)}
+  #lpanel h3{margin:2px 0 8px;font-size:1.15em}
+  #lpanel .lv{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;text-align:left;font-size:14px;padding:8px 12px}
+  #lpanel .lv b{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:#f3d9a4;border:2px solid #9a6244;font-size:15px}
+  #lpanel .lv.cur{background:#ffe9b0}
+  #lpanel .lv .st{margin-left:auto;opacity:.9}
+  #cpanel h3{margin:2px 0 8px;font-size:1.15em}
+  #cpanel .grp{margin:10px 0 4px;font-size:.8em;opacity:.65;letter-spacing:.06em;text-transform:uppercase}
+  #cpanel label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 0;cursor:pointer}
+  #cpanel input[type=color]{width:44px;height:30px;border:2px solid #9a6244;border-radius:9px;padding:0;background:none;cursor:pointer}
+  #cpanel .row{display:flex;gap:8px;margin-top:10px}
+  #cpanel .row .btn{font-size:16px;padding:6px 10px;flex:1}
+
+  /* --- added for Reddit: a start card, and the editor's chrome --- */
+  .sheet{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;z-index:9;
+    background:radial-gradient(ellipse at 50% 40%,rgba(255,253,244,.18),rgba(20,60,90,.45));backdrop-filter:blur(2px)}
+  .sheet .card{background:var(--paper);border:3px solid #9a6244;border-radius:24px;padding:20px 26px 22px;text-align:center;
+    color:var(--ink);box-shadow:0 6px 0 #9a6244,0 18px 40px rgba(20,50,90,.3);font:700 clamp(14px,1.7vw,18px)/1.4 var(--font-ui);
+    max-width:min(90vw,420px)}
+  .sheet .card h1{margin:0 0 .1em;font-size:1.5em;letter-spacing:.01em}
+  .sheet .card p{margin:.3em 0 .9em;font-weight:400;font-size:.88em}
+  .sheet .card .by{font-weight:400;font-size:.76em;opacity:.75;margin:.2em 0 .7em}
+  .sheet .card .btn{font-size:1em;padding:10px 22px}
+  .sheet .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .hidden{display:none !important}
+  .tag{position:fixed;left:18px;bottom:max(60px,calc(16px + env(safe-area-inset-bottom)));color:var(--paper);
+    font:400 12px/1.3 var(--font-ui);text-shadow:0 1px 2px rgba(20,50,90,.8);pointer-events:none;opacity:.9}
+</style>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="An isometric floating meadow island with a mossy stone ruin, an arch with a bamboo gate, a tree, a sleeping black rabbit and its pale ghost. You steer the ghost to the sleeping rabbit with the arrow keys; the rabbit wakes and walks the same route backwards, pushing the stone and pulling the lever that opens the gate."></canvas>
+<div class="layer sun"></div>
+<div class="layer shaft"></div>
+<div class="layer vig"></div>
+<div class="layer grain" id="grain"></div>
+<div class="hud" id="hud"><span id="ltitle">Level 1 · the old gate</span><small id="steps">steps 0 / 12</small></div>
+<div class="btns"><button class="btn" id="bLevels" aria-label="Choose level">levels</button><button class="btn" id="bColors" aria-label="Choose colours">colors</button><button class="btn" id="bSound" aria-label="Sound on or off" aria-pressed="true">sound</button><button class="btn" id="bUndo" aria-label="Undo step">undo</button><button class="btn" id="bReset" aria-label="Restart level">restart</button></div>
+<div class="pad" id="pad">
+  <button class="btn" data-d="W" aria-label="Up left">↖</button><button class="btn" data-d="N" aria-label="Up right">↗</button>
+  <button class="btn" data-d="S" aria-label="Down left">↙</button><button class="btn" data-d="E" aria-label="Down right">↘</button>
+</div>
+<div id="lpanel" role="dialog" aria-label="Levels"></div>
+<div id="cpanel" role="dialog" aria-label="Colours"></div>
+<div id="panel"><div class="card"><h2 id="pt"></h2><p id="pp"></p><button class="btn" id="pb">play again</button></div></div>
+<div class="cap" id="cap"><i class="w" id="dot"></i><span id="say">guide the ghost home</span></div>
+
+
+<script type="module" src="./game/main.js"></script>
+</body>
+</html>

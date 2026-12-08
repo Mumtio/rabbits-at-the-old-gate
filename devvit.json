@@ -1,0 +1,82 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "rabbits-at-the-gate",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "entry": "index.html",
+        "height": "tall",
+        "styles": {
+          "backgroundColor": "#9DDCF6FF",
+          "backgroundColorDark": "#1D3E5CFF"
+        }
+      },
+      "_creation": {
+        "entry": "editor.html",
+        "height": "tall"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": [
+        "SUBMIT_POST"
+      ]
+    }
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Build a level for the Old Gate",
+        "description": "Draw your own map, solve it, then post it to this community.",
+        "location": "subreddit",
+        "forUserType": "user",
+        "endpoint": "/internal/menu/open-editor"
+      },
+      {
+        "label": "Post the Old Gate welcome post",
+        "description": "Moderator-only: create the community's pinned front door — today's challenge, the popular picks, and the way in to everything else.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-hub"
+      },
+      {
+        "label": "Post the Old Gate campaign",
+        "description": "Moderator-only: create the community's main post. Pin it.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-campaign"
+      },
+      {
+        "label": "Post today's Old Gate puzzle",
+        "description": "Moderator-only: post the daily puzzle right now.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-daily"
+      }
+    ]
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-gate": {
+        "endpoint": "/internal/cron/daily",
+        "cron": "0 9 * * *"
+      }
+    }
+  },
+  "scripts": {
+    "dev": "npm run dev",
+    "build": "npm run build"
+  },
+  "dev": {
+    "subreddit": "rabbitsAtTheGate"
+  }
+}

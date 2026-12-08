@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.devvit/
+*.log
+.env
+.env.*
+comp info.txt

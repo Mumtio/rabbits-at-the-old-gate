@@ -1,0 +1,81 @@
+/*
+ * Phone layout for the game chrome.
+ *
+ * Imported by world.js so both the game post and the standalone builder pick
+ * it up. On a narrow screen the four chrome buttons overflowed across the HUD
+ * and the caption ran underneath the d-pad; a tall screen also leaves a band
+ * of empty sky top and bottom, so the controls move into it rather than
+ * floating over the island.
+ */
+@media (max-width: 620px) {
+  .hud {
+    left: 14px;
+    right: 14px;
+    top: max(10px, env(safe-area-inset-top));
+    font-size: 15px;
+  }
+  .hud small { font-size: 0.8em; }
+
+  /* second row, under the HUD, instead of overlapping it */
+  .btns {
+    left: 14px;
+    right: 14px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 46px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+  .btns .btn {
+    font-size: 13px;
+    padding: 7px 11px;
+    border-radius: 12px;
+    box-shadow: 0 2px 0 #9a6244;
+  }
+
+  /* the d-pad takes the empty sky at the bottom, where a thumb can reach it */
+  .pad {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: max(18px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(2, 68px);
+    gap: 10px;
+  }
+  .pad .btn { height: 68px; font-size: 32px; }
+
+  .cap {
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 158px);
+    font-size: clamp(14px, 3.6vw, 18px);
+  }
+
+  /* the slide-over panels should not run off the screen */
+  #lpanel, #cpanel {
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+    max-height: calc(100vh - max(10px, env(safe-area-inset-top)) - 260px);
+  }
+  #panel { justify-content: center; padding-left: 0; }
+  #panel .card { max-width: min(86vw, 340px); }
+}
+
+/* Landscape on a phone: almost no height, so pull everything in tight. */
+@media (max-height: 460px) and (max-width: 940px) {
+  .btns { top: max(8px, env(safe-area-inset-top)); left: auto; right: 12px; width: auto; }
+  .hud { top: max(8px, env(safe-area-inset-top)); right: auto; width: auto; font-size: 14px; }
+  .pad {
+    left: auto;
+    right: 14px;
+    transform: none;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(2, 52px);
+    gap: 7px;
+  }
+  .pad .btn { height: 52px; font-size: 25px; }
+  .cap {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    right: 150px;
+    left: 14px;
+    justify-content: flex-start;
+    font-size: 14px;
+  }
+}

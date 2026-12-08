@@ -1,0 +1,31 @@
+{
+  "name": "rabbits-at-the-gate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:client": "vite build",
+    "build:server": "esbuild src/server/index.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/server/index.cjs --external:node:*",
+    "build": "npm run build:client && npm run build:server",
+    "dev": "node tools/dev.mjs",
+    "check": "tsc --noEmit",
+    "login": "devvit login",
+    "playtest": "devvit playtest",
+    "upload": "npm run build && devvit upload",
+    "test": "esbuild tools/test-entry.ts --bundle --format=esm --outfile=dist/test/rules.mjs --log-level=error && node tools/rules.test.mjs",
+    "showcase": "esbuild tools/showcase-entry.ts --bundle --format=esm --outfile=dist/test/solve.mjs --log-level=error && node tools/make-showcase.mjs",
+    "preview": "npm run build && node tools/preview.mjs"
+  },
+  "dependencies": {
+    "@devvit/web": "0.15.6",
+    "gsap": "3.12.5",
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.128.0",
+    "esbuild": "0.25.9",
+    "typescript": "5.9.3",
+    "vite": "6.3.5"
+  },
+  "license": "BSD-3-Clause"
+}
