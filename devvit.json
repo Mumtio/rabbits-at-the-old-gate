@@ -15,6 +15,14 @@
       "_creation": {
         "entry": "editor.html",
         "height": "tall"
+      },
+      "game": {
+        "entry": "index.html",
+        "height": "tall",
+        "styles": {
+          "backgroundColor": "#9DDCF6FF",
+          "backgroundColorDark": "#1D3E5CFF"
+        }
       }
     }
   },
@@ -28,7 +36,8 @@
       "enable": true,
       "scope": "user",
       "asUser": [
-        "SUBMIT_POST"
+        "SUBMIT_POST",
+        "SUBMIT_COMMENT"
       ]
     }
   },
@@ -47,13 +56,6 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-hub"
-      },
-      {
-        "label": "Post the Old Gate campaign",
-        "description": "Moderator-only: create the community's main post. Pin it.",
-        "location": "subreddit",
-        "forUserType": "moderator",
-        "endpoint": "/internal/menu/post-campaign"
       },
       {
         "label": "Post today's Old Gate puzzle",

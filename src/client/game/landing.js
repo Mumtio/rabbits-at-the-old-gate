@@ -15,9 +15,8 @@
  */
 import '../landing.css';
 import titleArt from '../title.png';
-import { navigateTo, api } from '../devvit.js';
+import { api } from '../devvit.js';
 import { drawThumb, difficultyOf } from './thumb.js';
-import { showHowTo } from './howto.js';
 import { sfx, audio } from './audio.js';
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -108,14 +107,15 @@ const badge = (level) => {
  * @param {{
  *   carried: null | {level:any, kind:string, author:string|null, par:number|null, day:string|null},
  *   hub?: boolean,
- *   onPlay: () => void,
- *   onBuild: () => void,
+ *   act: (event: Event, intent: {a: string, entry?: any}) => void,
+ *   fallbackDaily?: any,
+ *   onDaily?: (entry: any) => void,
  *   onHowTo?: () => void,
  * }} opts
  */
-export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, photograph, photographPoses }) {
-  /** The sheet takes its pictures from the game, the same as the cards do. */
-  const openHowTo = onHowTo ?? (() => showHowTo({ photographPoses }));
+export function mountLanding({ carried, act, fallbackDaily, photograph, onDaily }) {
+  // Any post without a level of its own is the front door.
+  const hub = !carried;
 
 
   /** Hand a batch of levels to the game and keep the pictures it sends back. */
@@ -131,7 +131,6 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
 
   document.body.classList.add('landing-mode');
 
-  let hubUrl = null;
   const root = h('div', { class: 'landing' + (carried ? ' one' : ' hub'), id: 'landing' });
 
   /* --- title --- */
@@ -166,7 +165,7 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
    *          onCta:() => void}} o
    */
   const renderFeature = (o) => {
-    feature.replaceChildren(
+    feature.replaceChildren(...[
       h('p', { class: 'kicker' }, o.kicker),
       h('div', { class: 'shotw' },
         shot(o.level, o.level?.theme, 'shot'),
@@ -174,7 +173,7 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
       h('h2', {}, o.title),
       o.meta?.length ? h('p', { class: 'stats' }, ...o.meta) : null,
       h('button', { class: 'cta', type: 'button', onclick: o.onCta }, o.cta),
-    );
+    ].filter(Boolean)); // replaceChildren prints a stray null as the word "null"
   };
 
   const chip = (...kids) => h('span', { class: 'chip' }, ...kids);
@@ -182,8 +181,8 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
   if (carried) {
     askFor([carried.level]);
     const meta = [];
-    if (carried.author) meta.push(chip('by u/', carried.author));
-    if (carried.par) meta.push(chip('builder: ', carried.par, ' steps'));
+    if (typeof carried.author === 'string' && carried.author) meta.push(chip('by u/', carried.author));
+    if (typeof carried.par === 'number' && carried.par > 0) meta.push(chip('builder: ', carried.par, ' steps'));
     renderFeature({
       kicker: carried.kind === 'daily'
         ? `today's gate${carried.day ? ' · ' + carried.day : ''}`
@@ -192,15 +191,17 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
       level: carried.level,
       meta,
       cta: 'play',
-      onCta: onPlay,
+      onCta: (e) => act(e, { a: 'play-post' }),
     });
-  } else {
+  } else if (fallbackDaily) {
+    // Until the server answers, today's gate is the one the day would pick.
+    askFor([fallbackDaily.level]);
     renderFeature({
-      kicker: 'start here',
-      title: 'Twelve gates',
-      meta: [chip('the campaign'), chip('12 levels')],
-      cta: 'play',
-      onCta: onPlay,
+      kicker: "today's challenge",
+      title: fallbackDaily.name,
+      level: fallbackDaily.level,
+      cta: "let's hop",
+      onCta: (e) => act(e, { a: 'play', entry: fallbackDaily }),
     });
   }
 
@@ -222,25 +223,16 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
   });
   root.append(soundBtn);
 
-  /* --- the four things you can do from here --- */
-  const quick = h(
-    'nav',
-    { class: 'quick' },
-    // The front door is for today's challenge and for what the community has
-    // built. The twelve gates are a post of their own, so the button that
-    // starts them only belongs on the campaign post.
-    carried || hub ? null : h('button', { type: 'button', onclick: onPlay }, 'campaign'),
-    h('button', { type: 'button', id: 'browseBtn', onclick: () => navigateTo(hubUrl || 'https://www.reddit.com') }, 'browse'),
-    h('button', { type: 'button', onclick: goRandom }, 'random'),
-    h('button', { type: 'button', onclick: onBuild }, 'create'),
-    h('button', { type: 'button', onclick: openHowTo }, 'how to play'),
-  );
-  root.append(quick);
-
-  /** Open somebody else's level, chosen by the server. */
-  async function goRandom() {
-    const r = await api('/api/random', {});
-    navigateTo(r?.url || hubUrl || 'https://www.reddit.com');
+  /* --- the four things you can do from here: only on the front door --- */
+  if (hub) {
+    root.append(h(
+      'nav',
+      { class: 'quick' },
+      h('button', { type: 'button', onclick: (e) => act(e, { a: 'browse' }) }, 'browse'),
+      h('button', { type: 'button', onclick: (e) => act(e, { a: 'random' }) }, 'random'),
+      h('button', { type: 'button', onclick: (e) => act(e, { a: 'build' }) }, 'create'),
+      h('button', { type: 'button', onclick: (e) => act(e, { a: 'howto' }) }, 'how to play'),
+    ));
   }
 
   root.addEventListener('click', (e) => {
@@ -254,13 +246,13 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
       picks.remove();
       return;
     }
-    hubUrl = data.subredditUrl ?? null;
     // A level post shows its own level and nothing else; it only wanted the
     // link to the community for the browse button.
     if (!carried) {
       // On the home post, lead with today's gate and keep the campaign second.
       const d = data.daily;
-      if (d) {
+      if (d?.level) {
+        onDaily?.(d);
         renderFeature({
           kicker: `today's challenge${d.day ? ' · ' + d.day : ''}`,
           title: d.name,
@@ -270,7 +262,7 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
             d.cleared != null ? chip(d.cleared, '% cleared') : null,
           ].filter(Boolean),
           cta: "let's hop",
-          onCta: () => navigateTo(d.url),
+          onCta: (e) => act(e, { a: 'play', entry: d }),
         });
       }
 
@@ -284,12 +276,12 @@ export function mountLanding({ carried, hub = false, onPlay, onBuild, onHowTo, p
       }
       list.replaceChildren(...items.map((it) =>
         h('li', {},
-          h('button', { type: 'button', onclick: () => navigateTo(it.url) },
+          h('button', { type: 'button', onclick: (e) => act(e, { a: 'play', entry: it }) },
             shot(it.level, it.theme, 'mini'),
             h('span', { class: 'who' },
               h('b', {}, it.name),
               h('small', {},
-                it.author ? `u/${it.author}` : 'anonymous',
+                it.author ? `u/${it.author}` : 'the old gate',
                 ' · ', plural(it.plays ?? 0, 'play', 'plays'))),
             it.level ? badge(it.level) : null))));
     }

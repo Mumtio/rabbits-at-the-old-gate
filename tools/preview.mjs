@@ -58,6 +58,8 @@ const MOCK = {
   '/api/home': {
     subredditUrl: 'https://www.reddit.com/r/rabbitsAtTheGate',
     daily: {
+      id: 'd:preview',
+      postId: null,
       name: meadow.name,
       url: 'https://www.reddit.com/r/rabbitsAtTheGate',
       day: new Date().toISOString().slice(0, 10),
@@ -66,14 +68,34 @@ const MOCK = {
       level: meadow,
     },
     featured: [
-      { name: pond.name, author: 'GloomyBreadfruit6', theme: 'meadow', level: pond, plays: 534, url: '#' },
-      { name: snow.name, author: 'IIIIGodly', theme: 'snow', level: snow, plays: 824, url: '#' },
-      { name: grove.name, author: 'mumtiowo', theme: 'meadow', level: grove, plays: 119, url: '#' },
+      { id: 't3_pond', name: pond.name, author: 'GloomyBreadfruit6', theme: 'meadow', level: pond, plays: 534, url: '#' },
+      { id: 't3_snow', name: snow.name, author: 'IIIIGodly', theme: 'snow', level: snow, plays: 824, url: '#' },
+      { id: 't3_grove', name: grove.name, author: 'mumtiowo', theme: 'meadow', level: grove, plays: 119, url: '#' },
     ],
   },
-  '/api/random': { ok: true, url: 'https://www.reddit.com/r/rabbitsAtTheGate' },
+  '/api/random': { ok: true, entry: { id: 't3_snow', name: snow.name, author: 'IIIIGodly', level: snow, plays: 824 } },
+  '/api/levels': {
+    levels: [
+      { id: 't3_pond', name: pond.name, author: 'GloomyBreadfruit6', level: pond, plays: 534 },
+      { id: 't3_snow', name: snow.name, author: 'IIIIGodly', level: snow, plays: 824 },
+      { id: 'c:0', name: meadow.name, level: meadow },
+      { id: 'c:6', name: grove.name, level: grove },
+    ],
+  },
+  '/api/comment': { ok: true, url: null },
   '/api/played': { ok: true },
-  '/api/solved': { ok: true, total: 2, best: 7, message: 'Through. The tightest run so far is 7 steps.' },
+  '/api/solved': {
+    ok: true,
+    total: 41,
+    top: [
+      { rank: 1, name: 'IIIIGodly', steps: 7, seconds: 19 },
+      { rank: 2, name: 'GloomyBreadfruit6', steps: 7, seconds: 33 },
+      { rank: 3, name: 'mumtiowo', steps: 9, seconds: 41 },
+      { rank: 4, name: 'quietfern', steps: 11, seconds: 52 },
+      { rank: 5, name: 'mossybits', steps: 12, seconds: 70 },
+    ],
+    you: { rank: 3, name: 'mumtiowo', steps: 9, seconds: 41 },
+  },
   '/api/editor-link': { url: 'https://www.reddit.com/r/rabbitsAtTheGate' },
   '/api/publish': { ok: false, error: 'This is the local preview — nothing is really posted.' },
 };

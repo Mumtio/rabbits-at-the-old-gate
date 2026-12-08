@@ -44,6 +44,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const T=new THREE.Vector3(3.9*K,0.3,2.6*K);
 let VS=1;   // view zoom, changes with the level
+const PAN=new THREE.Vector3();let EZ=1;   // the builder's own pan and zoom on top of the level's framing
 const V=new THREE.Vector3(1,1,1).normalize(),Rv=new THREE.Vector3(1,0,-1).normalize(),Uv=new THREE.Vector3(-1,2,-1).normalize();
 const cam=new THREE.OrthographicCamera(-10,10,10,-10,-100,200);
 cam.position.copy(T).addScaledVector(V,40);cam.lookAt(T);
@@ -553,7 +554,7 @@ function resize(){
   // too, so a desktop-sized margin there would shrink the island to a speck —
   // portrait therefore keeps only as much sky as it needs.
   const needW=a<0.85?12.4:15.5*1.12;
-  let vh=11.6*1.12;if(a*vh<needW)vh=needW/a;vh*=VS;
+  let vh=11.6*1.12;if(a*vh<needW)vh=needW/a;vh*=VS*EZ;
   cam.left=-vh*a/2;cam.right=vh*a/2;cam.top=vh/2;cam.bottom=-vh/2;cam.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);resize();
@@ -887,7 +888,7 @@ function wireBetween(a,b,sag){
 }
 
 /* the camera looks at a different spot for each level */
-function applyView(){cam.position.copy(T).addScaledVector(V,40);cam.lookAt(T);sun.position.copy(T).add(new THREE.Vector3(3,15,10));sun.target.position.copy(T);resize();}
+function applyView(){const F=T.clone().add(PAN);cam.position.copy(F).addScaledVector(V,40);cam.lookAt(F);sun.position.copy(F).add(new THREE.Vector3(3,15,10));sun.target.position.copy(F);resize();}
 function setView(L,animate){
   const v=L.view||[3.9,2.6,1],tx=v[0]*K,tz=v[1]*K;
   const sb=v[2]>1?24:15;Object.assign(sun.shadow.camera,{left:-sb,right:sb,top:sb,bottom:-sb});sun.shadow.camera.updateProjectionMatrix();
@@ -960,13 +961,16 @@ function mark(i,on){const m=markers[i];if(!m)return;if(on){const t=i===0?W0:tile
 const pbEl=document.getElementById('pb');
 function showPanel(title,text,btn){document.getElementById('pt').textContent=title;document.getElementById('pp').textContent=text;pbEl.textContent=btn;panel.style.display='flex';gsap.fromTo('#panel .card',{y:20,opacity:0},{y:0,opacity:1,duration:.4,ease:'back.out(1.6)'});}
 
+/* the hop, undo or merge in flight; a level change must cancel it or its finish lands on the new level */
+let animT=null;
 function tryMove(m){
   if(phase!=='plan')return false;
+  if(!demo&&opts.canMove&&!opts.canMove(m,moves.length)){snd('bump');nudge(ghost,m);return false;}
   const d=DIRS[m],n=[wPos[0]+d[0],wPos[1]+d[1]];
   if(!stepOK(wPos,n,false)){snd('bump');nudge(ghost,m);return false;}
   if(moves.length>=MAXM){snd('bump');say('no steps left, undo or restart','w');nudge(ghost,m);return false;}
-  phase='anim';moves.push(m);hud();snd('hop',true);
-  const T=gsap.timeline({onComplete(){wPos=n;phase='plan';mark(moves.length,true);if(same(n,B0))merge();}});
+  phase='anim';moves.push(m);hud();snd('hop',true);if(!demo)opts.onMove?.(m,moves.length);
+  const T=animT=gsap.timeline({onComplete(){wPos=n;phase='plan';mark(moves.length,true);if(same(n,B0))merge();}});
   hop(ghost,wPos,n,whiteY(wPos),whiteY(n),.3,T,0);
   return true;
 }
@@ -974,7 +978,7 @@ function undo(){
   if(phase!=='plan'||!moves.length)return;
   phase='anim';snd('undo');const m=moves.pop(),prev=[wPos[0]-DIRS[m][0],wPos[1]-DIRS[m][1]];hud();
   mark(moves.length+1,false);
-  const T=gsap.timeline({onComplete(){wPos=prev;phase='plan';}});
+  const T=animT=gsap.timeline({onComplete(){wPos=prev;phase='plan';}});
   hop(ghost,wPos,prev,whiteY(wPos),whiteY(prev),.26,T,0);
 }
 
@@ -1015,7 +1019,7 @@ function simulate(){
 
 function merge(){
   phase='merge';
-  const T=gsap.timeline({onComplete:replay});
+  const T=animT=gsap.timeline({onComplete:replay});
   snd('merge');
   say('…and slips back into its body','b');
   T.to(ghost.userData.body.scale,{x:0,y:0,z:0,duration:.4,ease:'power2.in'},0);
@@ -1042,7 +1046,7 @@ function replay(){
       const sg=stones[ev.push.i].g;
       rt.call(()=>snd(ev.push.fall?'fall':'push'),null,t+.04);
       rt.to(sg.position,{x:ev.push.to[0]+.5,z:ev.push.to[1]+.5,y:ev.push.fall?SY:SY+topAt(ev.push.to),duration:STEP*.8,ease:'power1.inOut'},t+.05);
-      if(ev.push.fall){rt.to(sg.position,{y:-7,duration:1.2,ease:'power2.in'},t+STEP*.85+.05);rt.to(sg.rotation,{x:1.3,z:.7,duration:1.2,ease:'power1.in'},t+STEP*.85+.05);}
+      if(ev.push.fall){rt.to(sg.position,{y:-7,duration:1.2,ease:'power2.in'},t+STEP*.85+.05);rt.to(sg.rotation,{x:1.3,z:.7,duration:1.2,ease:'power1.in'},t+STEP*.85+.05);rt.to(sg.scale,{x:0,y:0,z:0,duration:.45,ease:'power2.in'},t+STEP*.85+.8);rt.set(sg,{visible:false},t+STEP*.85+1.26);}
     }
     if(ev.lever>=0){
       rt.call(()=>snd('lever'),null,t+STEP*.7);
@@ -1075,6 +1079,7 @@ function replay(){
     const last=LV>=LEVELS.length-1;
     const res={index:LV,level:LEVELS[LV],steps:moves.length,moves:moves.slice()};
     const card=opts.onSolved?.(res);
+    if(card===false)return;   // the host draws its own scorecard
     showPanel(card?.title??(last?'all levels solved':'level complete'),
               card?.text??('The rabbit walked through the gate. Solved in '+moves.length+' steps.'),
               card?.button??(last?'play again':'next level'));
@@ -1096,6 +1101,7 @@ function loadLevel(i,o){
 }
 function reset(){
   if(rt){rt.kill();rt=null;}
+  if(animT){animT.kill();animT=null;}
   const L=LEVELS[LV];
   gsap.killTweensOf([ghost.position,ghost.rotation,ghost.userData.body.scale,rabbit.position,rabbit.rotation,rabbit.userData.body.scale,glow.material,orb.material,...bamboo.map(b=>b.position),...markers.map(m=>m.scale),...stones.flatMap(o=>[o.g.position,o.g.rotation,o.g.scale]),...levers.map(o=>o.pivot.rotation)]);
   phase='plan';won=false;moves=[];wPos=[...W0];gateOpen=false;hud();
@@ -1103,7 +1109,7 @@ function reset(){
   ghost.position.set(W0[0]+.5,whiteY(W0),W0[1]+.5);ghost.rotation.y=-Math.PI/2;ghost.userData.ang=-Math.PI/2;ghost.userData.body.scale.set(1,1,1);glow.material.opacity=.3;
   rabbit.position.set(B0[0]+.5,topAt(B0),B0[1]+.5);rabbit.rotation.y=Math.PI/4;rabbit.userData.ang=Math.PI/4;rabbit.userData.body.scale.set(1,1,1);
   setSleep(true,false);   // every level starts with the rabbit fast asleep
-  stones.forEach(o=>{o.g.position.set(o.t[0]+.5,SY+topAt(o.t),o.t[1]+.5);o.g.rotation.set(0,0,0);o.g.scale.set(1.1/K,1.1,1.1/K);});
+  stones.forEach(o=>{o.g.visible=true;o.g.position.set(o.t[0]+.5,SY+topAt(o.t),o.t[1]+.5);o.g.rotation.set(0,0,0);o.g.scale.set(1.1/K,1.1,1.1/K);});
   levers.forEach(o=>o.pivot.rotation.z=.6);
   bamboo.forEach(b=>b.position.y=.5);orb.material.opacity=0;
   markers.forEach(m=>m.scale.set(0,0,0));mark(0,true);
@@ -1357,13 +1363,45 @@ function showHover(t){
   hi.position.set(t[0]+.5,y,t[1]+.5);
   hiEdge.position.set(t[0]+.5,y+.002,t[1]+.5);
 }
-cvs.addEventListener('pointermove',e=>{if(edit.on)showHover(tileAt(e.clientX,e.clientY));});
+/*
+ * In the builder the sky is yours to move around: drag to pan, wheel or pinch
+ * to zoom. A press that stays put is a tap and places a block; one that moves
+ * is a drag and only moves the view.
+ */
+const camUp=new THREE.Vector3().copy(Uv).addScaledVector(V,-Uv.dot(V)).normalize();
+const touches=new Map();let drag=null,pinch=0;
+const unitsPerPx=()=>(cam.top-cam.bottom)/Math.max(1,cvs.getBoundingClientRect().height);
+function panBy(dx,dy){const s=unitsPerPx();PAN.addScaledVector(Rv,-dx*s).addScaledVector(camUp,dy*s);if(PAN.length()>16)PAN.setLength(16);applyView();}
+function zoomBy(f){EZ=Math.min(2.2,Math.max(.55,EZ*f));applyView();}
+cvs.addEventListener('pointermove',e=>{
+  if(!edit.on)return;
+  if(touches.has(e.pointerId)){
+    const prev=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size>=2){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoomBy(pinch/d);pinch=d;if(drag)drag.moved=true;return;}
+    if(drag&&drag.id===e.pointerId){
+      if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>8)drag.moved=true;
+      if(drag.moved){panBy(e.clientX-prev.x,e.clientY-prev.y);showHover(null);return;}
+    }
+  }
+  showHover(tileAt(e.clientX,e.clientY));
+});
 cvs.addEventListener('pointerleave',()=>showHover(null));
 cvs.addEventListener('pointerdown',e=>{
   if(!edit.on)return;
-  const t=tileAt(e.clientX,e.clientY);
-  if(t){showHover(t);edit.onPick?.(t[0],t[1]);}
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===1)drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false};
+  else pinch=0;
+  try{cvs.setPointerCapture(e.pointerId);}catch(err){}
 });
+const endTouch=e=>{
+  if(!touches.has(e.pointerId))return;
+  touches.delete(e.pointerId);if(touches.size<2)pinch=0;
+  if(!edit.on||!drag||drag.id!==e.pointerId)return;
+  const tap=!drag.moved;drag=null;
+  if(tap&&e.type==='pointerup'){const t=tileAt(e.clientX,e.clientY);if(t){showHover(t);edit.onPick?.(t[0],t[1]);}}
+};
+cvs.addEventListener('pointerup',endTouch);cvs.addEventListener('pointercancel',endTouch);
+cvs.addEventListener('wheel',e=>{if(!edit.on)return;e.preventDefault();zoomBy(e.deltaY>0?1.1:1/1.1);},{passive:false});
 
 /* ---------- level screenshots ---------- */
 /*
@@ -1592,7 +1630,7 @@ return {
   /** Turn tile picking on or off. */
   setEdit(on,onPick){
     edit.on=!!on;edit.onPick=onPick||null;
-    if(!on)showHover(null);
+    if(!on){showHover(null);if(PAN.lengthSq()||EZ!==1){PAN.set(0,0,0);EZ=1;applyView();}}
     syncPickers();
   },
 };

@@ -197,7 +197,10 @@ export function showHowTo(opts = {}) {
           </li>`).join('')}
       </ol>
       <p class="warn">Be careful! It isn't as easy as it sounds.</p>
-      <button class="cta" type="button">got it</button>
+      <div class="howto-actions">
+        ${opts.onTutorial ? '<button class="cta" type="button" data-tutorial>walk me through one</button>' : ''}
+        <button class="${opts.onTutorial ? 'quiet' : 'cta'}" type="button" data-ok>got it</button>
+      </div>
     </div>`;
 
   const close = () => {
@@ -205,7 +208,12 @@ export function showHowTo(opts = {}) {
     sheet.remove();
   };
   sheet.addEventListener('click', (e) => {
-    if (e.target === sheet || e.target.closest('.cta')) close();
+    if (e.target.closest('[data-tutorial]')) {
+      close();
+      opts.onTutorial();
+      return;
+    }
+    if (e.target === sheet || e.target.closest('[data-ok]')) close();
   });
   document.addEventListener('keydown', function esc(e) {
     if (e.key !== 'Escape') return;
@@ -216,7 +224,7 @@ export function showHowTo(opts = {}) {
     if (e.target.closest('button')) sfx.ui();
   });
   document.body.append(sheet);
-  sheet.querySelector('.cta')?.focus();
+  sheet.querySelector('[data-tutorial], [data-ok]')?.focus();
 
   /* The counter runs whether or not the photographs ever turn up. */
   const tally = sheet.querySelector('.tally');

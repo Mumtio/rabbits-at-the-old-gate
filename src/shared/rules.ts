@@ -238,12 +238,14 @@ export function routeToGoal(grid: Grid, start: Tile, block: Set<string>): Dir[] 
 export function ghostRouteOK(level: Level, moves: Dir[], grid: Grid = buildGrid(level)): boolean {
   if (moves.length > level.max) return false;
   let p: Tile = [...level.S] as Tile;
-  for (const m of moves) {
-    const d = DIRS[m];
+  for (let i = 0; i < moves.length; i++) {
+    const d = DIRS[moves[i]];
     const n: Tile = [p[0] + d[0], p[1] + d[1]];
     // The ghost drifts over stones and levers; only the ground itself stops it.
     if (!stepOK(grid, p, n, false)) return false;
     p = n;
+    // Touching the body is the merge, so the route ends the first time it does.
+    if (same(p, level.B) && i < moves.length - 1) return false;
   }
   return same(p, level.B);
 }

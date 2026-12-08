@@ -11,15 +11,15 @@ export type ShowcaseRoute = { index: number; name: string; moves: string };
 
 export const SHOWCASE: ShowcaseRoute[] = [
   { index: 0, name: "the old gate", moves: 'WWWWWEN' },
-  { index: 1, name: "two locks", moves: 'EEWWWWNWWE' },
-  { index: 2, name: "the long walk", moves: 'EESEEEEWWWWNW' },
-  { index: 3, name: "crowded lane", moves: 'WWWWWWE' },
-  { index: 4, name: "three keys", moves: 'WWWWWWNES' },
-  { index: 5, name: "the bend", moves: 'NNWWWWNNNEEEWWWNWWSN' },
+  { index: 1, name: "two locks", moves: 'EEWWWWWWNSEENW' },
+  { index: 2, name: "the long walk", moves: 'SEEEEEEWWWWNW' },
+  { index: 3, name: "crowded lane", moves: 'WWWWNWWSNEESW' },
+  { index: 4, name: "three keys", moves: 'WWWWNWWSNEESW' },
+  { index: 5, name: "the bend", moves: 'NNWWWWNNNEEEWWWNWSWN' },
   { index: 6, name: "the grove", moves: 'WWWWWWNNENWNEESEEEES' },
   { index: 7, name: "lily pond", moves: 'EEEEENNNNWWWWWNWSSSS' },
   { index: 8, name: "the terraces", moves: 'NWWWWWNWSSSSEENEESEE' },
-  { index: 9, name: "frozen pond", moves: 'WNNNNEEEEEESSNNWWWWNWS' },
+  { index: 9, name: "frozen pond", moves: 'WNNNNNEESEEEESSNNWWWWW' },
   { index: 10, name: "pine trail", moves: 'WSWSSNNEESESNWNNNSEEEE' },
-  { index: 11, name: "the long way round", moves: 'WWWWWWSSSSSEESSEEEEWWWWNNEENNEENNNWWWW' },
+  { index: 11, name: "the long way round", moves: 'SSSWWSSWWSSEEEEWWWWNNWWNNEEEEEENNNWWWW' },
 ];

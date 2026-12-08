@@ -305,7 +305,7 @@ export const audio = {
    * start before one, so everything waits here.
    */
   begin() {
-    if (started) return;
+    if (started || !allowed) return;
     if (!wake()) return;
     started = true;
     ctx.resume?.();
@@ -339,6 +339,14 @@ export const audio = {
     if (!sfxBus || !ctx) return;
     sfxBus.gain.setTargetAtTime(on ? QUIET : FULL, ctx.currentTime, 0.08);
   },
+  /**
+   * Whether this page may make sound at all. A post sitting in the feed must
+   * stay silent; only the opened (expanded) game plays music.
+   */
+  allow(on) {
+    allowed = !!on;
+    if (!allowed) pauseAll();
+  },
   /** Tell me when it changes, so a button can show the right face. */
   watch(fn) {
     listeners.add(fn);
@@ -346,6 +354,44 @@ export const audio = {
     return () => listeners.delete(fn);
   },
 };
+
+/*
+ * Silence the moment the post is out of sight: the tab is hidden, the page is
+ * left, or the post is scrolled off screen (an IntersectionObserver inside the
+ * frame reports against the whole page). It picks up again when it is back.
+ */
+let allowed = true;
+let offscreen = false;
+function pauseAll() {
+  stopMusic();
+  try {
+    ctx?.suspend?.();
+  } catch {
+    /* nothing to pause */
+  }
+}
+function resumeIfDue() {
+  if (!allowed || offscreen || document.hidden || !started || muted || !ctx) return;
+  ctx.resume?.();
+  startMusic();
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? pauseAll() : resumeIfDue()));
+window.addEventListener('pagehide', pauseAll);
+window.addEventListener('blur', () => {
+  // Leaving for another post in the same app hides this frame without a visibility event.
+  setTimeout(() => {
+    if (!document.hasFocus() && document.hidden) pauseAll();
+  }, 300);
+});
+if (typeof IntersectionObserver === 'function') {
+  addEventListener('DOMContentLoaded', () => {
+    new IntersectionObserver((entries) => {
+      offscreen = !entries.some((e) => e.isIntersecting);
+      if (offscreen) pauseAll();
+      else resumeIfDue();
+    }).observe(document.body);
+  });
+}
 
 // The first touch anywhere turns the sound on; after that this is not needed.
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) {

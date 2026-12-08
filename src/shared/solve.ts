@@ -71,6 +71,9 @@ export function solveLevel(level: Level, budget = level.max, maxStates = 400_000
         // The ghost has to be able to walk these same tiles with the gate
         // shut, so the rabbit may never route through the gateway either.
         if (!stepOK(grid, node.pos, n, false)) continue;
+        // Back on the sleeper's tile would mean the ghost touched its body early,
+        // and in the game that touch is the merge: the walk would end there.
+        if (same(n, level.B)) continue;
 
         let stones = node.stones;
         const si = stones.findIndex((o) => o.alive && same(o.p, n));

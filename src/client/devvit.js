@@ -66,3 +66,31 @@ export async function api(path, body) {
     return null;
   }
 }
+
+/**
+ * Where the post is showing: 'inline' in the feed or on the post page, or
+ * 'expanded' once opened full size. Outside Reddit it is always the full game.
+ */
+export function webMode() {
+  if (!live) return 'expanded';
+  try {
+    return devvit.getWebViewMode?.() ?? 'expanded';
+  } catch {
+    return 'expanded';
+  }
+}
+
+/**
+ * Open this post full size, on the game entrypoint. Must be called from a tap.
+ * Returns false when it cannot be done, so the caller can just carry on inline.
+ */
+export function expand(event, entry = 'game') {
+  if (!live || typeof devvit.requestExpandedMode !== 'function') return false;
+  try {
+    devvit.requestExpandedMode(event, entry);
+    return true;
+  } catch (err) {
+    console.warn('[expand] could not open the post full size:', err);
+    return false;
+  }
+}

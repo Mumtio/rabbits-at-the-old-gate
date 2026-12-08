@@ -117,6 +117,8 @@ export function mountEditor(host) {
   const state = freshState();
   let tool = '1';
   let flashTimer = 0;
+  /** What still stops the level being walkable, said only when you try. */
+  let lastProblem = null;
 
   /* ---------- shell ---------- */
   const root = document.createElement('div');
@@ -291,7 +293,8 @@ export function mountEditor(host) {
       status.className = 'b-status';
     }
 
-    q('[data-test]').disabled = !ok;
+    q('[data-test]').classList.toggle('dim', !ok);
+    lastProblem = ok ? null : problems[0].message;
     q('[data-post]').disabled = !ok || !state.proof;
 
     if (redraw) host.game.preview(toPreview());
@@ -323,6 +326,10 @@ export function mountEditor(host) {
 
   /* ---------- walking your own level ---------- */
   function test() {
+    if (lastProblem) {
+      flash(lastProblem);
+      return;
+    }
     root.classList.add('hidden');
     leaveBtn.classList.remove('hidden');
     host.game.setEdit(false);
